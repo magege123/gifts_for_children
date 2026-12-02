@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>AI 智能练习</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f1f5f9;color:#0f172a;font-size:15px;line-height:1.5}
+.app{max-width:480px;margin:0 auto;padding:16px 16px 96px}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.05);padding:20px;margin-bottom:14px}
+.title{font-size:17px;font-weight:700}
+.input,.select{width:100%;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;outline:none;background:#fff}
+.input:focus,.select:focus{border-color:#6366f1}
+.label{font-size:12px;color:#64748b;margin-bottom:6px;display:block}
+.btn{width:100%;padding:13px;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer}
+.btn-primary{background:#6366f1;color:#fff}
+.btn-primary:disabled{opacity:.5}
+.btn-emerald{background:#10b981;color:#fff}
+.btn-ghost{background:#fff;border:1px solid #e2e8f0;color:#475569}
+.btn-ghost:disabled{opacity:.6}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{flex:1}
+.opt{width:100%;text-align:left;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;font-size:15px;cursor:pointer;margin-bottom:8px}
+.opt.sel{border-color:#6366f1;background:#eef2ff;color:#4338ca}
+.tf{display:flex;gap:10px}
+.tf button{flex:1;padding:13px;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;background:#f1f5f9;color:#475569}
+.tf button.sel{background:#6366f1;color:#fff}
+.progress-bar{height:6px;background:#f1f5f9;border-radius:99px;overflow:hidden;margin-top:8px}
+.progress-bar>div{height:100%;background:#6366f1;transition:width .2s}
+.row{display:flex;justify-content:space-between;font-size:12px;color:#64748b}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;background:#fef3c7;color:#b45309;margin:0 6px 6px 0}
+.result-item{border-left:4px solid;border-radius:8px;padding:12px 14px;background:#fff;margin-bottom:10px}
+.result-item.ok{border-color:#10b981}
+.result-item.bad{border-color:#f43f5e}
+.muted{color:#64748b;font-size:13px}
+.center{text-align:center}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;z-index:99;box-shadow:0 4px 12px rgba(0,0,0,.2);max-width:90%}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+.spin-dark{border-color:#e2e8f0;border-top-color:#64748b}
+@keyframes sp{to{transform:rotate(360deg)}}
+details summary{cursor:pointer;color:#6366f1;font-size:13px;margin-top:6px}
+
+/* ========== 思路引导（内联） ========== */
+.help-trigger{
+  width:100%;margin-top:10px;padding:12px;
+  border:1px dashed #c7d2fe;background:#eef2ff;color:#4338ca;
+  border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;
+  transition:background .15s,border-color .15s;
+}
+.help-trigger:hover{background:#e0e7ff;border-color:#a5b4fc}
+.help-trigger:disabled{opacity:.6;cursor:wait}
+
+.explain-box{
+  margin-top:12px;padding:14px;
+  border:1px solid #e0e7ff;background:#f8faff;border-radius:14px;
+  animation:slideDown .2s ease-out;
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+.explain-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.explain-title{font-size:14px;font-weight:700;color:#4338ca}
+.explain-close{background:none;border:none;color:#94a3b8;font-size:13px;cursor:pointer;padding:4px 8px;border-radius:6px}
+.explain-close:hover{background:#eef2ff;color:#4338ca}
+
+.kp-tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;background:#eef2ff;color:#4338ca;margin-bottom:10px}
+
+.hint-box{
+  background:#fffbeb;border:1px solid #fde68a;border-radius:10px;
+  padding:10px 12px;font-size:14px;color:#92400e;line-height:1.65;
+  margin-bottom:10px;
+}
+
+.explain-step{
+  background:#fff;border:1px solid #eef2ff;border-radius:10px;
+  padding:12px 14px;margin-bottom:10px;
+  animation:fadeUp .25s ease-out;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.step-no{display:inline-block;font-size:11px;font-weight:700;color:#6366f1;background:#eef2ff;padding:2px 8px;border-radius:99px;margin-bottom:6px}
+.step-heading{font-size:15px;font-weight:600;color:#0f172a;margin-bottom:8px;line-height:1.5}
+.step-list{list-style:none;padding:0;margin:0}
+.step-list li{position:relative;padding-left:16px;margin-bottom:6px;font-size:14px;color:#334155;line-height:1.65}
+.step-list li:before{content:"·";position:absolute;left:4px;top:-1px;color:#6366f1;font-weight:700;font-size:16px}
+.step-list li:last-child{margin-bottom:0}
+
+.explain-actions{margin-top:8px;display:flex;gap:8px;align-items:center}
+.explain-actions .btn{flex:1;padding:10px;font-size:14px}
+.expand-all{background:none;border:none;color:#6366f1;font-size:13px;cursor:pointer;padding:4px 8px;white-space:nowrap}
+.expand-all:hover{text-decoration:underline}
+
+.summary-box{
+  background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;
+  padding:12px 14px;font-size:14px;color:#065f46;line-height:1.7;
+  margin-top:10px;
+}
+.explain-done{width:100%;text-align:center;font-size:13px;color:#047857;background:#ecfdf5;border-radius:8px;padding:10px;font-weight:600;margin-top:8px}
+
+.explain-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:#94a3b8}
+.link-btn{background:none;border:none;color:#6366f1;font-size:12px;cursor:pointer;font-weight:500}
+.link-btn:hover{text-decoration:underline}
+
+.skeleton-line{height:12px;border-radius:6px;margin-bottom:10px;background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 37%,#f1f5f9 63%);background-size:400% 100%;animation:shimmer 1.2s infinite}
+.skeleton-line.short{width:60%}
+@keyframes shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<script>
+const API = '';
+const S = {
+  token: localStorage.getItem('token') || '',
+  view: 'login',
+  isRegister: false,
+  loading: false,
+  consolidateLoading: false,
+  unitLoading: false,
+  toast: '',
+  form: { phone: '', password: '' },
+  setup: { grade: '四年级', course: '英语', unit: '', count: 5 },
+  grades: ['一年级','二年级','三年级','四年级','五年级','六年级','七年级','八年级','九年级'],
+  courses: ['数学','语文','英语','物理','化学'],
+  units: [],
+  questions: [], answers: [], currentIndex: 0,
+  result: null, consolidate: null,
+  explain: null,
+  explainOpen: false,
+  explainLoading: false,
+  explainStep: 0
+};
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ S.toast=msg; render(); setTimeout(()=>{ S.toast=''; render(); }, 2200); }
+async function api(path, opts={}){
+  opts.headers = { 'Content-Type':'application/json', ...(S.token?{Authorization:'Bearer '+S.token}:{}), ...(opts.headers||{}) };
+  const res = await fetch(API+path, opts);
+  if(!res.ok){
+    let msg='请求失败（'+res.status+'）';
+    try{ const e=await res.json(); msg=e.detail||msg; }catch(_){}
+    throw new Error(msg);
+  }
+  return res;
+}
+if (S.token) S.view='setup';
+function render(){
+  const el = document.getElementById('app');
+  let html = '';
+  if (S.view==='login') html = renderLogin();
+  else if (S.view==='setup') html = renderSetup();
+  else if (S.view==='quiz') html = renderQuiz();
+  else if (S.view==='result') html = renderResult();
+  else if (S.view==='consolidate') html = renderConsolidate();
+  if (S.toast) html += `<div class="toast">${esc(S.toast)}</div>`;
+  el.innerHTML = html;
+}
+function renderLogin(){
+  return `
+    <div class="card">
+      <div class="center" style="margin-bottom:16px">
+        <div style="font-size:34px">📚</div>
+        <div class="title" style="margin-top:8px">${S.isRegister?'注册新账号':'欢迎回来'}</div>
+      </div>
+      <label class="label">手机号</label>
+      <input class="input" type="tel" maxlength="11" placeholder="11位手机号"
+        value="${esc(S.form.phone)}" oninput="App.setForm('phone',this.value)" style="margin-bottom:12px">
+      <label class="label">密码</label>
+      <input class="input" type="password" placeholder="至少6位"
+        value="${esc(S.form.password)}" oninput="App.setForm('password',this.value)" style="margin-bottom:16px">
+      <button class="btn btn-primary" onclick="App.${S.isRegister?'doRegister':'doLogin'}()" ${S.loading?'disabled':''}>
+        ${S.loading?'<span class="spin"></span>处理中…':(S.isRegister?'注册':'登录')}
+      </button>
+      <div class="center muted" style="margin-top:12px">
+        <span style="color:#6366f1;cursor:pointer" onclick="App.toggleMode()">${S.isRegister?'已有账号？去登录':'没有账号？去注册'}</span>
+      </div>
+    </div>`;
+}
+function renderSetup(){
+  const unitOptions = S.unitLoading
+    ? `<option value="">加载中…</option>`
+    : (S.units.length
+        ? `<option value="">请选择单元</option>` +
+          S.units.map(u=>`<option ${u===S.setup.unit?'selected':''}>${esc(u)}</option>`).join('')
+        : `<option value="">暂无单元</option>`);
+
+  const busy = S.loading || S.consolidateLoading;
+
+  return `
+    <div class="row" style="margin-bottom:12px;align-items:center">
+      <span class="title">AI 智能练习</span>
+      <span style="color:#94a3b8;cursor:pointer;font-size:13px" onclick="App.logout()">退出</span>
+    </div>
+    <div class="card">
+      <label class="label">年级</label>
+      <select class="select" onchange="App.setSetup('grade',this.value); App.loadCourses(this.value)" style="margin-bottom:12px">
+        ${S.grades.map(g=>`<option ${g===S.setup.grade?'selected':''}>${esc(g)}</option>`).join('')}
+      </select>
+      <label class="label">课程</label>
+      <select class="select" id="course-select" onchange="App.setSetup('course',this.value); App.loadUnits(S.setup.grade, this.value)" style="margin-bottom:12px">
+        ${S.courses.map(c=>`<option ${c===S.setup.course?'selected':''}>${esc(c)}</option>`).join('')}
+      </select>
+      <label class="label">单元</label>
+      <select class="select" id="unit-select" onchange="App.setSetup('unit',this.value)" style="margin-bottom:12px">
+        ${unitOptions}
+      </select>
+      <label class="label">题量</label>
+      <div class="btn-row">
+        ${[5,10,15].map(n=>`<button class="btn ${S.setup.count===n?'btn-primary':'btn-ghost'}" onclick="App.setSetup('count',${n})">${n} 题</button>`).join('')}
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="App.startQuiz()" ${(busy||!S.setup.unit)?'disabled':''} style="margin-bottom:10px">
+      ${S.loading?'<span class="spin"></span>AI 正在出题…':'开始练习'}
+    </button>
+    <button class="btn btn-ghost" onclick="App.loadConsolidate()" ${busy?'disabled':''}>
+      ${S.consolidateLoading
+        ? '<span class="spin spin-dark"></span>AI 正在生成巩固题…'
+        : '🎯 针对性巩固（根据历史错题）'}
+    </button>`;
+}
+function renderQuiz(){
+  const q = S.questions[S.currentIndex];
+  if(!q) return '<div class="card">加载中…</div>';
+  const ans = S.answers[S.currentIndex] || '';
+  const typeLabel = {single_choice:'单选题',fill_blank:'填空题',true_false:'判断题'}[q.type] || '题目';
+  let area = '';
+  if (q.type==='single_choice'){
+    area = (q.options||[]).map((opt,i)=>{
+      const L = String.fromCharCode(65+i);
+      return `<button class="opt ${ans===L?'sel':''}" onclick="App.pick('${L}')">${L}. ${esc(opt)}</button>`;
+    }).join('');
+  } else if (q.type==='true_false'){
+    area = `<div class="tf">
+      <button class="${ans==='对'?'sel':''}" onclick="App.pick('对')">✓ 对</button>
+      <button class="${ans==='错'?'sel':''}" onclick="App.pick('错')">✗ 错</button>
+    </div>`;
+  } else {
+    area = `<input class="input" placeholder="输入答案" value="${esc(ans)}" oninput="App.setAnswer(this.value)">`;
+  }
+  const last = S.currentIndex === S.questions.length-1;
+  return `
+    <div class="card">
+      <div class="row"><span>第 ${S.currentIndex+1} / ${S.questions.length} 题</span><span>${typeLabel}</span></div>
+      <div class="progress-bar"><div style="width:${(S.currentIndex+1)/S.questions.length*100}%"></div></div>
+    </div>
+    <div class="card">
+      <p style="margin-bottom:16px;line-height:1.7">${esc(q.content)}</p>
+      ${area}
+      ${renderHelpArea()}
+    </div>
+    <div class="btn-row">
+      ${S.currentIndex>0?'<button class="btn btn-ghost" onclick="App.prev()">上一题</button>':''}
+      ${!last
+        ? '<button class="btn btn-primary" onclick="App.next()">下一题</button>'
+        : `<button class="btn btn-emerald" onclick="App.submitAll()" ${S.loading?'disabled':''}>${S.loading?'<span class="spin"></span>提交中…':'提交全部'}</button>`}
+    </div>`;
+}
+function renderHelpArea(){
+  if(!S.explainOpen){
+    return `<button class="help-trigger" onclick="App.openExplain()">💡 卡住了？让 AI 一步步引导你</button>`;
+  }
+  if(S.explainLoading){
+    return `
+      <div class="explain-box">
+        <div class="explain-head">
+          <span class="explain-title">💡 AI 正在拆解思路…</span>
+          <button class="explain-close" onclick="App.closeExplain()">收起</button>
+        </div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line"></div>
+      </div>`;
+  }
+  const e = S.explain;
+  if(!e) return `<button class="help-trigger" onclick="App.openExplain()">💡 卡住了？让 AI 一步步引导你</button>`;
+  const steps = e.steps || [];
+  const total = steps.length;
+  const visible = steps.slice(0, S.explainStep+1);
+  const hasMore = S.explainStep < total - 1;
+  const allShown = !hasMore;
+  return `
+    <div class="explain-box">
+      <div class="explain-head">
+        <span class="explain-title">💡 ${esc(e.title||'思路引导')}</span>
+        <button class="explain-close" onclick="App.closeExplain()">收起</button>
+      </div>
+      ${e.knowledge_point ? `<span class="kp-tag">📌 ${esc(e.knowledge_point)}</span>` : ''}
+      ${e.hint ? `<div class="hint-box">🌟 ${esc(e.hint)}</div>` : ''}
+      ${visible.map((s,i)=>`
+        <div class="explain-step">
+          <div class="step-no">第 ${i+1} 步</div>
+          <div class="step-heading">${esc(s.heading||'')}</div>
+          <ul class="step-list">${(s.bullets||[]).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>
+        </div>`).join('')}
+      ${hasMore ? `
+        <div class="explain-actions">
+          <button class="btn btn-primary" onclick="App.nextStep()">继续看下一步 ›</button>
+          <button class="expand-all" onclick="App.expandAll()">展开全部</button>
+        </div>` : ''}
+      ${allShown && e.summary ? `<div class="summary-box">✅ ${esc(e.summary)}</div>` : ''}
+      ${allShown ? `<div class="explain-done">🎉 思路看完了，回到题目自己试一试吧</div>` : ''}
+      <div class="explain-foot">
+        <span>${S.explainStep+1} / ${total || 1}</span>
+        <button class="link-btn" onclick="App.downloadPpt()">📥 下载完整 PPT</button>
+      </div>
+    </div>`;
+}
+function renderResult(){
+  const r = S.result; if(!r) return '';
+  return `
+    <div class="card center">
+      <div style="font-size:40px">${r.correctCount===r.total?'🎉':'💪'}</div>
+      <div class="title" style="margin-top:8px">答对 ${r.correctCount} / ${r.total} 题</div>
+      <div class="muted">${r.correctCount===r.total?'太棒了！全部正确':'错题已自动入库，下次可针对性巩固'}</div>
+    </div>
+    ${r.details.map(d=>`
+      <div class="result-item ${d.correct?'ok':'bad'}">
+        <div class="row"><span style="color:${d.correct?'#10b981':'#f43f5e'};font-weight:600">${d.correct?'✓ 正确':'✗ 错误'}</span><span>${esc(d.knowledge_point||'')}</span></div>
+        <p style="margin:6px 0;font-size:14px">${esc(d.content)}</p>
+        <p class="muted">你的答案：<span style="color:${d.correct?'#10b981':'#f43f5e'}">${esc(d.user_answer||'（未作答）')}</span></p>
+        <p class="muted">正确答案：<span style="color:#10b981">${esc(d.correct_answer)}</span></p>
+        <details><summary>查看解析</summary><p class="muted" style="margin-top:6px;line-height:1.6">${esc(d.explanation||'')}</p></details>
+      </div>`).join('')}
+    <button class="btn btn-primary" onclick="App.reset()">再来一组</button>`;
+}
+function renderConsolidate(){
+  const c = S.consolidate; if(!c) return '';
+  return `
+    <div class="card">
+      <div class="muted" style="margin-bottom:8px">你的薄弱知识点</div>
+      <div>${(c.weak_points||[]).map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div>
+    </div>
+    ${(c.questions||[]).map(q=>`
+      <div class="card">
+        <p style="line-height:1.7;margin-bottom:6px">${esc(q.content)}</p>
+        <details><summary>查看答案与解析</summary>
+          <p class="muted" style="margin-top:6px">答案：${esc(q.answer)}</p>
+          <p class="muted" style="margin-top:4px;line-height:1.6">${esc(q.explanation||'')}</p>
+        </details>
+      </div>`).join('')}
+    <button class="btn btn-ghost" onclick="App.backSetup()">返回首页</button>`;
+}
+const App = {
+  setForm(k,v){ S.form[k]=v; },
+  setSetup(k,v){
+    S.setup[k]=v;
+    if(k==='grade' || k==='course'){ S.setup.unit=''; }
+    render();
+  },
+  async initSetup(){ await App.loadCourses(S.setup.grade); },
+  async loadCourses(grade){
+    try{
+      const res = await api('/curriculum/courses?grade='+encodeURIComponent(grade),{method:'GET'});
+      const data = await res.json();
+      if(Array.isArray(data.courses) && data.courses.length){ S.courses = data.courses; }
+    }catch(e){ console.error('加载课程失败:', e); }
+    if(!S.courses.includes(S.setup.course)){ S.setup.course = S.courses[0] || ''; }
+    await App.loadUnits(S.setup.grade, S.setup.course);
+  },
+  async loadUnits(grade, course){
+    if(!grade || !course){ S.units = []; S.unitLoading = false; render(); return; }
+    S.unitLoading = true; render();
+    try{
+      const res = await api('/curriculum/units?grade='+encodeURIComponent(grade)+'&course='+encodeURIComponent(course),{method:'GET'});
+      const data = await res.json();
+      S.units = Array.isArray(data.units) ? data.units : [];
+    }catch(e){ console.error('加载单元失败:', e); S.units = []; }
+    if(!S.units.includes(S.setup.unit)) S.setup.unit = '';
+    S.unitLoading = false;
+    render();
+  },
+  toggleMode(){ S.isRegister=!S.isRegister; render(); },
+  async doRegister(){
+    if(!/^1\d{10}$/.test(S.form.phone)) return toast('请输入正确的手机号');
+    if(S.form.password.length<6) return toast('密码至少6位');
+    S.loading=true; render();
+    try{
+      const res = await api('/register',{method:'POST',body:JSON.stringify(S.form)});
+      const data = await res.json();
+      S.token=data.token; localStorage.setItem('token',data.token); S.view='setup';
+    }catch(e){ toast(e.message); }
+    finally{ S.loading=false; render(); }
+    if(S.view==='setup') App.initSetup();
+  },
+  async doLogin(){
+    S.loading=true; render();
+    try{
+      const res = await api('/login',{method:'POST',body:JSON.stringify(S.form)});
+      const data = await res.json();
+      S.token=data.token; localStorage.setItem('token',data.token); S.view='setup';
+    }catch(e){ toast(e.message); }
+    finally{ S.loading=false; render(); }
+    if(S.view==='setup') App.initSetup();
+  },
+  logout(){
+    S.token=''; localStorage.removeItem('token'); S.view='login';
+    S.form={phone:'',password:''}; S.units=[]; S.unitLoading=false; S.setup.unit='';
+    S.consolidateLoading=false; S.consolidate=null;
+    App.resetExplain();
+    render();
+  },
+  async startQuiz(){
+    if(S.loading || S.consolidateLoading) return;
+    S.loading=true; render();
+    try{
+      const res = await api('/generate_quiz',{method:'POST',body:JSON.stringify(S.setup)});
+      const data = await res.json();
+      S.questions=data.questions; S.answers=new Array(data.questions.length).fill('');
+      S.currentIndex=0; S.view='quiz';
+      App.resetExplain();
+    }catch(e){ toast(e.message); }
+    finally{ S.loading=false; render(); }
+  },
+  pick(v){ S.answers[S.currentIndex]=v; render(); },
+  setAnswer(v){ S.answers[S.currentIndex]=v; },
+  prev(){ S.currentIndex--; App.resetExplain(); render(); },
+  next(){ S.currentIndex++; App.resetExplain(); render(); },
+
+  resetExplain(){
+    S.explain = null;
+    S.explainOpen = false;
+    S.explainLoading = false;
+    S.explainStep = 0;
+  },
+  async openExplain(){
+    const q = S.questions[S.currentIndex];
+    if(!q) return;
+    S.explainOpen = true;
+    if(S.explain){ render(); return; }
+    S.explainLoading = true;
+    S.explainStep = 0;
+    render();
+    try{
+      const res = await api('/explain',{method:'POST',body:JSON.stringify({
+        question_content:q.content, knowledge_point:q.knowledge_point||''
+      })});
+      S.explain = await res.json();
+    }catch(e){
+      S.explainOpen = false;
+      toast(e.message);
+    }finally{
+      S.explainLoading = false;
+      render();
+    }
+  },
+  closeExplain(){ S.explainOpen = false; render(); },
+  nextStep(){
+    const steps = (S.explain && S.explain.steps) || [];
+    if(S.explainStep < steps.length - 1){
+      S.explainStep++;
+      render();
+      setTimeout(()=>{
+        const els = document.querySelectorAll('.explain-step');
+        if(els.length) els[els.length-1].scrollIntoView({behavior:'smooth', block:'nearest'});
+      }, 60);
+    }
+  },
+  expandAll(){
+    const steps = (S.explain && S.explain.steps) || [];
+    if(steps.length){ S.explainStep = steps.length - 1; render(); }
+  },
+  async downloadPpt(){
+    const q = S.questions[S.currentIndex];
+    try{
+      const res = await api('/explain_ppt',{method:'POST',body:JSON.stringify({
+        question_content:q.content, knowledge_point:q.knowledge_point||''
+      })});
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='讲解.pptx'; a.click();
+      URL.revokeObjectURL(url);
+      toast('PPT 已下载');
+    }catch(e){ toast(e.message); }
+  },
+  async submitAll(){
+    S.loading=true; render();
+    const details=[]; let correctCount=0;
+    try{
+      for(let i=0;i<S.questions.length;i++){
+        const q=S.questions[i];
+        const res = await api('/submit_answer',{method:'POST',body:JSON.stringify({
+          question_id:q.question_id, user_answer:S.answers[i]||''
+        })});
+        const data = await res.json();
+        if(data.correct) correctCount++;
+        details.push({content:q.content,correct:data.correct,user_answer:S.answers[i]||'',
+          correct_answer:q.answer,explanation:q.explanation,knowledge_point:q.knowledge_point});
+      }
+      S.result={total:S.questions.length,correctCount,details}; S.view='result';
+    }catch(e){ toast(e.message); }
+    finally{ S.loading=false; render(); }
+  },
+  async loadConsolidate(){
+    if(S.loading || S.consolidateLoading) return;
+    S.consolidateLoading = true; render();
+    try{
+      const res = await api('/consolidate',{method:'POST',body:JSON.stringify({limit:5})});
+      const data = await res.json();
+      if(!data.questions || !data.questions.length){
+        toast('暂无错题，先做几道题吧');
+        return;
+      }
+      S.consolidate=data; S.view='consolidate';
+    }catch(e){ toast(e.message); }
+    finally{ S.consolidateLoading=false; render(); }
+  },
+  reset(){
+    S.questions=[]; S.answers=[]; S.currentIndex=0; S.result=null;
+    App.resetExplain();
+    S.view='setup'; render();
+  },
+  backSetup(){ S.view='setup'; render(); }
+};
+window.App = App;
+render();
+if (S.token) App.initSetup();
+</script>
+</body>
+</html>
