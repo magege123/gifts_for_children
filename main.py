@@ -1,6 +1,7 @@
 # main.py
 import os
 import json
+import random
 import uuid
 import sqlite3
 from datetime import datetime, timedelta
@@ -20,11 +21,9 @@ from chromadb.config import Settings
 from pptx import Presentation
 from pptx.util import Inches, Pt
 
-# Import冀教版 curriculum data
 try:
     from curriculum.jiaojiao_edu import JIAOJIAO_CURRICULUM_FULL, get_units_for_grade_course, get_all_grades, get_courses_for_grade
 except ImportError:
-    # Fallback if curriculum module not available
     JIAOJIAO_CURRICULUM_FULL = {}
     def get_units_for_grade_course(grade, course):
         return []
@@ -33,11 +32,11 @@ except ImportError:
     def get_courses_for_grade(grade):
         return ['数学','语文','英语','物理','化学']
 
-# 在读取配置前，先加载 .env 文件
 load_dotenv()
 
 # ============ 配置 ============
 ZHIPU_API_KEY = os.getenv("ZHIPU_API_KEY", "")
+ZHIPU_MODEL = os.getenv("ZHIPU_MODEL", "GLM-4-Flash")
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-secret-change-me-in-production")
 JWT_ALG = "HS256"
 JWT_EXPIRE_MINUTES = 60 * 24 * 7
@@ -56,7 +55,6 @@ if not ZHIPU_API_KEY:
     print("=" * 60)
     print("[警告] 未设置 ZHIPU_API_KEY 环境变量")
     print("        AI 出题 / 讲解 / 巩固接口将不可用")
-    print("        请在 .env 中配置后重启")
     print("=" * 60)
 
 client = OpenAI(api_key=ZHIPU_API_KEY, base_url="https://open.bigmodel.cn/api/paas/v4/")
@@ -73,7 +71,14 @@ app.add_middleware(
 
 pwd = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
-# ============ SQLite 初始化 ============
+# ============ 默认头像池 ============
+DEFAULT_AVATARS = ["🐼", "🦊", "🐯", "🐰", "🐻", "🐨", "🦁", "🐸", "🐵", "🦉", "🐧", "🦄"]
+
+def _make_default_profile(phone: str):
+    """生成默认昵称与头像。昵称取手机号后四位，头像从池里随机。"""
+    return f"学员{phone[-4:]}", random.choice(DEFAULT_AVATARS)
+
+# ============ SQLite 初始化（含列迁移） ============
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
@@ -90,6 +95,12 @@ def init_db():
         question_content TEXT, correct_answer TEXT, user_answer TEXT,
         knowledge_point TEXT, explanation TEXT, created_at TEXT
     )""")
+    # 迁移：为老库补 nickname / avatar 列
+    cols = [r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()]
+    if "nickname" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN nickname TEXT")
+    if "avatar" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN avatar TEXT")
     conn.commit()
     conn.close()
 
@@ -103,7 +114,6 @@ def get_db():
 # ============ ChromaDB 初始化（失败自动降级） ============
 collection = None
 try:
-    # 关键：屏蔽 chromadb 遥测模块的噪音日志
     logging.getLogger("chromadb.telemetry.product.posthog").setLevel(logging.CRITICAL)
     _chroma = chromadb.PersistentClient(path=CHROMA_DIR, settings=Settings(anonymized_telemetry=False))
     collection = _chroma.get_or_create_collection(name="wrong_questions")
@@ -128,13 +138,31 @@ def get_current_user(authorization: str = Header(...)):
     except JWTError:
         raise HTTPException(401, "登录已过期，请重新登录")
 
+def _user_payload(row) -> dict:
+    keys = row.keys()
+    phone = row["phone"]
+    nickname = row["nickname"] if "nickname" in keys else None
+    avatar = row["avatar"] if "avatar" in keys else None
+    return {
+        "user_id": row["id"],
+        "phone": phone,
+        "nickname": nickname or f"学员{phone[-4:]}",
+        "avatar": avatar or "🐼",
+    }
+
 # ============ 数据模型 ============
 class RegisterReq(BaseModel):
-    phone: str = Field(..., pattern=r"^1\d{10}$")
+    phone: str = Field(
+        ...,
+        pattern=r"^1(3[0-9]|4[5-9]|5[0-35-9]|6[2567]|7[0-8]|8[0-9]|9[0-35-9])\d{8}$",
+    )
     password: str = Field(..., min_length=6)
 
 class LoginReq(BaseModel):
     phone: str
+    password: str
+
+class DeleteAccountReq(BaseModel):
     password: str
 
 class GenerateQuizReq(BaseModel):
@@ -155,7 +183,7 @@ class SubmitAnswerReq(BaseModel):
 class ConsolidateReq(BaseModel):
     limit: int = 5
 
-# ============ 1. 注册 / 登录 ============
+# ============ 1. 注册 / 登录 / 当前用户 ============
 @app.post("/register")
 def register(req: RegisterReq):
     conn = get_db()
@@ -164,13 +192,21 @@ def register(req: RegisterReq):
         conn.close()
         raise HTTPException(400, "该手机号已注册")
     user_id = str(uuid.uuid4())
+    nickname, avatar = _make_default_profile(req.phone)
     cur.execute(
-        "INSERT INTO users VALUES (?,?,?,?)",
-        (user_id, req.phone, pwd.hash(req.password), datetime.utcnow().isoformat()),
+        "INSERT INTO users (id, phone, password_hash, created_at, nickname, avatar) "
+        "VALUES (?,?,?,?,?,?)",
+        (user_id, req.phone, pwd.hash(req.password), datetime.utcnow().isoformat(), nickname, avatar),
     )
     conn.commit()
     conn.close()
-    return {"user_id": user_id, "token": create_token(user_id, req.phone)}
+    return {
+        "user_id": user_id,
+        "token": create_token(user_id, req.phone),
+        "phone": req.phone,
+        "nickname": nickname,
+        "avatar": avatar,
+    }
 
 @app.post("/login")
 def login(req: LoginReq):
@@ -179,7 +215,42 @@ def login(req: LoginReq):
     conn.close()
     if not row or not pwd.verify(req.password, row["password_hash"]):
         raise HTTPException(401, "手机号或密码错误")
-    return {"user_id": row["id"], "token": create_token(row["id"], req.phone)}
+    payload = _user_payload(row)
+    return {"token": create_token(row["id"], req.phone), **payload}
+
+@app.get("/me")
+def me(user=Depends(get_current_user)):
+    conn = get_db()
+    row = conn.execute("SELECT * FROM users WHERE id=?", (user["user_id"],)).fetchone()
+    conn.close()
+    if not row:
+        raise HTTPException(404, "用户不存在")
+    return _user_payload(row)
+
+# ============ 1.1 注销账号 ============
+@app.post("/account/delete")
+def delete_account(req: DeleteAccountReq, user=Depends(get_current_user)):
+    conn = get_db()
+    row = conn.execute("SELECT * FROM users WHERE id=?", (user["user_id"],)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(404, "用户不存在")
+    if not pwd.verify(req.password, row["password_hash"]):
+        conn.close()
+        raise HTTPException(400, "密码错误")
+
+    if collection is not None:
+        try:
+            collection.delete(where={"user_id": user["user_id"]})
+        except Exception as e:
+            print(f"[警告] 向量删除失败: {e}")
+
+    conn.execute("DELETE FROM wrong_questions WHERE user_id=?", (user["user_id"],))
+    conn.execute("DELETE FROM questions WHERE user_id=?", (user["user_id"],))
+    conn.execute("DELETE FROM users WHERE id=?", (user["user_id"],))
+    conn.commit()
+    conn.close()
+    return {"message": "账号已注销"}
 
 # ============ 2. 生成试题 ============
 QUIZ_PROMPT = """你是一位资深{grade}{course}老师，请围绕单元"{unit}"生成{count}道{difficulty}难度的题目。
@@ -200,7 +271,7 @@ def generate_quiz(req: GenerateQuizReq, user=Depends(get_current_user)):
     prompt = QUIZ_PROMPT.format(**req.model_dump())
     try:
         resp = client.chat.completions.create(
-            model="GLM-4.7-Flash",
+            model=ZHIPU_MODEL,
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
             temperature=0.7,
@@ -221,11 +292,7 @@ def generate_quiz(req: GenerateQuizReq, user=Depends(get_current_user)):
         cur.execute(
             "INSERT INTO questions VALUES (?,?,?,?,?,?,?,?,?)",
             (
-                qid,
-                user["user_id"],
-                req.grade,
-                req.course,
-                req.unit,
+                qid, user["user_id"], req.grade, req.course, req.unit,
                 json.dumps(q, ensure_ascii=False),
                 str(q.get("answer", "")),
                 q.get("explanation", ""),
@@ -263,7 +330,7 @@ def _call_explain_ai(req: ExplainReq):
     )
     try:
         resp = client.chat.completions.create(
-            model="GLM-4.7-Flash",
+            model=ZHIPU_MODEL,
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
             temperature=0.5,
@@ -274,14 +341,12 @@ def _call_explain_ai(req: ExplainReq):
 
 @app.post("/explain")
 def explain(req: ExplainReq, user=Depends(get_current_user)):
-    """直接返回讲解 JSON，前端渲染为页内幻灯片"""
     plan = _call_explain_ai(req)
     plan["knowledge_point"] = req.knowledge_point or ""
     return plan
 
 @app.post("/explain_ppt")
 def explain_ppt(req: ExplainReq, user=Depends(get_current_user)):
-    """生成 PPT 文件下载（可选）"""
     plan = _call_explain_ai(req)
 
     prs = Presentation()
@@ -342,12 +407,8 @@ def submit_answer(req: SubmitAnswerReq, user=Depends(get_current_user)):
         conn.execute(
             "INSERT INTO wrong_questions VALUES (?,?,?,?,?,?,?,?,?)",
             (
-                wid,
-                user["user_id"],
-                req.question_id,
-                q["content"],
-                correct_answer,
-                user_answer,
+                wid, user["user_id"], req.question_id,
+                q["content"], correct_answer, user_answer,
                 q_json.get("knowledge_point", ""),
                 q_json.get("explanation", ""),
                 datetime.utcnow().isoformat(),
@@ -430,7 +491,7 @@ def consolidate(req: ConsolidateReq, user=Depends(get_current_user)):
 
     try:
         resp = client.chat.completions.create(
-            model="GLM-4.7-Flash",
+            model=ZHIPU_MODEL,
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
             temperature=0.8,
@@ -459,33 +520,21 @@ def health():
 # ============ 6. 获取冀教版教材单元列表 ============
 @app.get("/curriculum/units")
 def get_curriculum_units(grade: str, course: str):
-    """
-    获取冀教版教材指定年级和科目的单元列表
-    """
     try:
-        units = get_units_for_grade_course(grade, course)
-        return {"units": units}
+        return {"units": get_units_for_grade_course(grade, course)}
     except Exception as e:
         raise HTTPException(500, f"获取单元列表失败: {e}")
 
 @app.get("/curriculum/grades")
 def get_curriculum_grades():
-    """
-    获取所有年级列表
-    """
     try:
-        grades = get_all_grades()
-        return {"grades": grades}
+        return {"grades": get_all_grades()}
     except Exception as e:
         raise HTTPException(500, f"获取年级列表失败: {e}")
 
 @app.get("/curriculum/courses")
 def get_curriculum_courses(grade: str):
-    """
-    获取指定年级的科目列表
-    """
     try:
-        courses = get_courses_for_grade(grade)
-        return {"courses": courses}
+        return {"courses": get_courses_for_grade(grade)}
     except Exception as e:
         raise HTTPException(500, f"获取科目列表失败: {e}")
