@@ -1,7 +1,8 @@
 # main.py
 import os
 import json
-import random
+import re
+import unicodedata
 import uuid
 import sqlite3
 from datetime import datetime, timedelta
@@ -71,14 +72,91 @@ app.add_middleware(
 
 pwd = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
-# ============ 默认头像池 ============
-DEFAULT_AVATARS = ["🐼", "🦊", "🐯", "🐰", "🐻", "🐨", "🦁", "🐸", "🐵", "🦉", "🐧", "🦄"]
+# ============ 判题：宽松匹配 ============
+_TRUE_ANSWERS = {"对", "正确", "√", "✓", "t", "true", "yes", "是"}
+_FALSE_ANSWERS = {"错", "错误", "×", "✗", "x", "f", "false", "no", "否"}
 
-def _make_default_profile(phone: str):
-    """生成默认昵称与头像。昵称取手机号后四位，头像从池里随机。"""
-    return f"学员{phone[-4:]}", random.choice(DEFAULT_AVATARS)
+# 整个字符串是“数字 + 可选单位”时才提取数值
+_NUM_UNIT_RE = re.compile(
+    r"^([+-]?\d+(?:\.\d+)?)"
+    r"(cm|mm|km|dm|m|kg|g|mg|ml|l|℃|°c|%|"
+    r"厘米|毫米|分米|千米|公里|米|千克|公斤|克|毫克|升|毫升|"
+    r"元|角|分|个|只|条|本|张|岁|人|天|小时|分钟|秒|度)?$",
+    re.IGNORECASE,
+)
 
-# ============ SQLite 初始化（含列迁移） ============
+_PREFIX_NOISE = re.compile(r"^(约|大约|约为|大概是|大概|近似|近)")
+_SUFFIX_NOISE = re.compile(r"(左右|上下|前后)$")
+
+
+def _normalize_answer(s) -> str:
+    """全角转半角、去空白、转小写"""
+    if s is None:
+        return ""
+    s = str(s)
+    s = unicodedata.normalize("NFKC", s)
+    s = re.sub(r"\s+", "", s)
+    return s.strip().lower()
+
+
+def _strip_noise(s: str) -> str:
+    """去掉“约/大约/左右”这类修饰，让近似表述能对上"""
+    s = _PREFIX_NOISE.sub("", s)
+    s = _SUFFIX_NOISE.sub("", s)
+    return s
+
+
+def _extract_number(s: str):
+    """整个字符串是‘数字 + 可选单位’时返回数值，否则 None"""
+    m = _NUM_UNIT_RE.match(s)
+    if not m:
+        return None
+    try:
+        return float(m.group(1))
+    except ValueError:
+        return None
+
+
+def is_answer_correct(user_answer, correct_answer, q_type: str = "") -> bool:
+    ua = _normalize_answer(user_answer)
+    ca = _normalize_answer(correct_answer)
+    if not ca:
+        return False
+
+    # 单选：只认字母 A/B/C/D，忽略用户可能带的前后符号
+    if q_type == "single_choice":
+        u = re.sub(r"[^a-d]", "", ua)[:1]
+        c = re.sub(r"[^a-d]", "", ca)[:1]
+        return bool(u) and u == c
+
+    # 判断：归一到 t / f 再比
+    if q_type == "true_false":
+        u = "t" if ua in _TRUE_ANSWERS else ("f" if ua in _FALSE_ANSWERS else ua)
+        c = "t" if ca in _TRUE_ANSWERS else ("f" if ca in _FALSE_ANSWERS else ca)
+        return u == c
+
+    # 填空及其他：先做严格归一化比较
+    if ua == ca:
+        return True
+
+    # 剥离“约 / 左右”等修饰再比
+    ua2 = _strip_noise(ua)
+    ca2 = _strip_noise(ca)
+    if ua2 == ca2:
+        return True
+
+    # 数字 + 单位：忽略单位，只比数值
+    # 例：答案 5cm，用户填 5 / 5.0 / 5CM / 约5cm / 5cm左右 都判对
+    # 但答案 15 用户填 1，数值 15≠1，仍判错，不会误放行
+    un = _extract_number(ua2)
+    cn = _extract_number(ca2)
+    if un is not None and cn is not None:
+        return abs(un - cn) < 1e-6
+
+    return False
+
+
+# ============ SQLite 初始化 ============
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
@@ -192,7 +270,8 @@ def register(req: RegisterReq):
         conn.close()
         raise HTTPException(400, "该手机号已注册")
     user_id = str(uuid.uuid4())
-    nickname, avatar = _make_default_profile(req.phone)
+    nickname = f"学员{req.phone[-4:]}"
+    avatar = "🐼"
     cur.execute(
         "INSERT INTO users (id, phone, password_hash, created_at, nickname, avatar) "
         "VALUES (?,?,?,?,?,?)",
@@ -400,7 +479,9 @@ def submit_answer(req: SubmitAnswerReq, user=Depends(get_current_user)):
     q_json = json.loads(q["content"])
     correct_answer = str(q_json.get("answer", "")).strip()
     user_answer = req.user_answer.strip()
-    correct = user_answer.lower() == correct_answer.lower()
+
+    # 关键：按题型走宽松判题
+    correct = is_answer_correct(user_answer, correct_answer, q_json.get("type", ""))
 
     if not correct:
         wid = str(uuid.uuid4())
@@ -513,7 +594,7 @@ def index():
 def health():
     return {
         "status": "ok",
-        "deepseek_configured": bool(ZHIPU_API_KEY),
+        "zhipu_configured": bool(ZHIPU_API_KEY),
         "chromadb_ready": collection is not None,
     }
 
