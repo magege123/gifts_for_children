@@ -22,6 +22,8 @@ from chromadb.config import Settings
 from pptx import Presentation
 from pptx.util import Inches, Pt
 
+from graphics import pick_template
+
 try:
     from curriculum.jiaojiao_edu import JIAOJIAO_CURRICULUM_FULL, get_units_for_grade_course, get_all_grades, get_courses_for_grade
 except ImportError:
@@ -76,7 +78,6 @@ pwd = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 _TRUE_ANSWERS = {"对", "正确", "√", "✓", "t", "true", "yes", "是"}
 _FALSE_ANSWERS = {"错", "错误", "×", "✗", "x", "f", "false", "no", "否"}
 
-# 整个字符串是“数字 + 可选单位”时才提取数值
 _NUM_UNIT_RE = re.compile(
     r"^([+-]?\d+(?:\.\d+)?)"
     r"(cm|mm|km|dm|m|kg|g|mg|ml|l|℃|°c|%|"
@@ -90,7 +91,6 @@ _SUFFIX_NOISE = re.compile(r"(左右|上下|前后)$")
 
 
 def _normalize_answer(s) -> str:
-    """全角转半角、去空白、转小写"""
     if s is None:
         return ""
     s = str(s)
@@ -100,14 +100,12 @@ def _normalize_answer(s) -> str:
 
 
 def _strip_noise(s: str) -> str:
-    """去掉“约/大约/左右”这类修饰，让近似表述能对上"""
     s = _PREFIX_NOISE.sub("", s)
     s = _SUFFIX_NOISE.sub("", s)
     return s
 
 
 def _extract_number(s: str):
-    """整个字符串是‘数字 + 可选单位’时返回数值，否则 None"""
     m = _NUM_UNIT_RE.match(s)
     if not m:
         return None
@@ -123,37 +121,69 @@ def is_answer_correct(user_answer, correct_answer, q_type: str = "") -> bool:
     if not ca:
         return False
 
-    # 单选：只认字母 A/B/C/D，忽略用户可能带的前后符号
     if q_type == "single_choice":
         u = re.sub(r"[^a-d]", "", ua)[:1]
         c = re.sub(r"[^a-d]", "", ca)[:1]
         return bool(u) and u == c
 
-    # 判断：归一到 t / f 再比
     if q_type == "true_false":
         u = "t" if ua in _TRUE_ANSWERS else ("f" if ua in _FALSE_ANSWERS else ua)
         c = "t" if ca in _TRUE_ANSWERS else ("f" if ca in _FALSE_ANSWERS else ca)
         return u == c
 
-    # 填空及其他：先做严格归一化比较
     if ua == ca:
         return True
 
-    # 剥离“约 / 左右”等修饰再比
     ua2 = _strip_noise(ua)
     ca2 = _strip_noise(ca)
     if ua2 == ca2:
         return True
 
-    # 数字 + 单位：忽略单位，只比数值
-    # 例：答案 5cm，用户填 5 / 5.0 / 5CM / 约5cm / 5cm左右 都判对
-    # 但答案 15 用户填 1，数值 15≠1，仍判错，不会误放行
     un = _extract_number(ua2)
     cn = _extract_number(ca2)
     if un is not None and cn is not None:
         return abs(un - cn) < 1e-6
 
     return False
+
+
+# ============ SVG 清洗（防 XSS + 格式校验） ============
+_SVG_RE = re.compile(r"<svg[\s\S]*?</svg>", re.IGNORECASE)
+
+def _clean_svg(svg) -> str:
+    if not isinstance(svg, str) or not svg.strip():
+        return ""
+    m = _SVG_RE.search(svg)
+    if not m:
+        return ""
+    s = m.group(0)
+    s = re.sub(r"<script[\s\S]*?</script>", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"<foreignObject[\s\S]*?</foreignObject>", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"\son\w+\s*=\s*\"[^\"]*\"", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"\son\w+\s*=\s*'[^']*'", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"javascript:", "", s, flags=re.IGNORECASE)
+    return s
+
+def _attach_figure(q: dict) -> dict:
+    """为单道题补充 figure_svg（题干图），以及 option_svgs（选项图）"""
+    # 1. 处理题干图
+    svg = _clean_svg(q.get("figure_svg", ""))
+    if not svg:
+        text = str(q.get("content", "")) + " " + str(q.get("knowledge_point", ""))
+        svg = pick_template(text)
+    q["figure_svg"] = svg
+
+    # 2. 处理选项图（针对纯文字单选选项自动匹配）
+    q["option_svgs"] = []
+    options = q.get("options", [])
+    if isinstance(options, list) and options:
+        for opt in options:
+            # 去掉选项可能带的前缀，如 "A. 正方形" -> "正方形"
+            opt_text = re.sub(r"^[A-D][\.、\s]*", "", str(opt)).strip()
+            opt_svg = pick_template(opt_text)
+            q["option_svgs"].append(opt_svg)
+
+    return q
 
 
 # ============ SQLite 初始化 ============
@@ -173,7 +203,6 @@ def init_db():
         question_content TEXT, correct_answer TEXT, user_answer TEXT,
         knowledge_point TEXT, explanation TEXT, created_at TEXT
     )""")
-    # 迁移：为老库补 nickname / avatar 列
     cols = [r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()]
     if "nickname" not in cols:
         c.execute("ALTER TABLE users ADD COLUMN nickname TEXT")
@@ -189,7 +218,7 @@ def get_db():
     conn.row_factory = sqlite3.Row
     return conn
 
-# ============ ChromaDB 初始化（失败自动降级） ============
+# ============ ChromaDB 初始化 ============
 collection = None
 try:
     logging.getLogger("chromadb.telemetry.product.posthog").setLevel(logging.CRITICAL)
@@ -230,10 +259,7 @@ def _user_payload(row) -> dict:
 
 # ============ 数据模型 ============
 class RegisterReq(BaseModel):
-    phone: str = Field(
-        ...,
-        pattern=r"^1(3[0-9]|4[5-9]|5[0-35-9]|6[2567]|7[0-8]|8[0-9]|9[0-35-9])\d{8}$",
-    )
+    phone: str = Field(..., pattern=r"^1(3[0-9]|4[5-9]|5[0-35-9]|6[2567]|7[0-8]|8[0-9]|9[0-35-9])\d{8}$")
     password: str = Field(..., min_length=6)
 
 class LoginReq(BaseModel):
@@ -273,19 +299,12 @@ def register(req: RegisterReq):
     nickname = f"学员{req.phone[-4:]}"
     avatar = "🐼"
     cur.execute(
-        "INSERT INTO users (id, phone, password_hash, created_at, nickname, avatar) "
-        "VALUES (?,?,?,?,?,?)",
+        "INSERT INTO users (id, phone, password_hash, created_at, nickname, avatar) VALUES (?,?,?,?,?,?)",
         (user_id, req.phone, pwd.hash(req.password), datetime.utcnow().isoformat(), nickname, avatar),
     )
     conn.commit()
     conn.close()
-    return {
-        "user_id": user_id,
-        "token": create_token(user_id, req.phone),
-        "phone": req.phone,
-        "nickname": nickname,
-        "avatar": avatar,
-    }
+    return {"user_id": user_id, "token": create_token(user_id, req.phone), "phone": req.phone, "nickname": nickname, "avatar": avatar}
 
 @app.post("/login")
 def login(req: LoginReq):
@@ -319,10 +338,8 @@ def delete_account(req: DeleteAccountReq, user=Depends(get_current_user)):
         raise HTTPException(400, "密码错误")
 
     if collection is not None:
-        try:
-            collection.delete(where={"user_id": user["user_id"]})
-        except Exception as e:
-            print(f"[警告] 向量删除失败: {e}")
+        try: collection.delete(where={"user_id": user["user_id"]})
+        except Exception as e: print(f"[警告] 向量删除失败: {e}")
 
     conn.execute("DELETE FROM wrong_questions WHERE user_id=?", (user["user_id"],))
     conn.execute("DELETE FROM questions WHERE user_id=?", (user["user_id"],))
@@ -335,12 +352,11 @@ def delete_account(req: DeleteAccountReq, user=Depends(get_current_user)):
 QUIZ_PROMPT = """你是一位资深{grade}{course}老师，请围绕单元"{unit}"生成{count}道{difficulty}难度的题目。
 要求：
 1. 题型混合：单选题、填空题、判断题。
-2. 每题必须包含：题目内容、标准答案、详细解析（适合{grade}的学生且能很容易看明白的解析过程）、涉及的知识点标签。
-3. 必须输出严格合法的 JSON 数组，不要输出 JSON 以外的任何文字。
+2. 每题必须包含：题目内容、标准答案、详细解析、涉及的知识点标签。
+3. 如果题目涉及图形，必须额外返回 figure_svg 字段，内容是一个完整、合法的 SVG 字符串；如果不涉及图形，figure_svg 返回空字符串 ""。
+4. 必须输出严格合法的 JSON 数组，不要输出 JSON 以外的任何文字。
 JSON 格式示例：
-[{{"type":"single_choice","content":"题干","options":["选项A内容","选项B内容","选项C内容","选项D内容"],"answer":"A","explanation":"解析","knowledge_point":"知识点"}},
-{{"type":"true_false","content":"题干","answer":"对","explanation":"解析","knowledge_point":"知识点"}},
-{{"type":"fill_blank","content":"题干","answer":"填空答案","explanation":"解析","knowledge_point":"知识点"}}]
+[{{"type":"single_choice","content":"题干","options":["正方形","正方体","三角形","圆"],"answer":"B","explanation":"解析","knowledge_point":"立体图形","figure_svg":""}}]
 注意：单选题 answer 只填选项字母 A/B/C/D；判断题 answer 只填"对"或"错"。"""
 
 @app.post("/generate_quiz")
@@ -367,16 +383,13 @@ def generate_quiz(req: GenerateQuizReq, user=Depends(get_current_user)):
     cur = conn.cursor()
     result = []
     for q in questions:
+        if not isinstance(q, dict): continue
+        q = _attach_figure(q) # 处理图形兜底
         qid = str(uuid.uuid4())
         cur.execute(
             "INSERT INTO questions VALUES (?,?,?,?,?,?,?,?,?)",
-            (
-                qid, user["user_id"], req.grade, req.course, req.unit,
-                json.dumps(q, ensure_ascii=False),
-                str(q.get("answer", "")),
-                q.get("explanation", ""),
-                datetime.utcnow().isoformat(),
-            ),
+            (qid, user["user_id"], req.grade, req.course, req.unit, json.dumps(q, ensure_ascii=False),
+             str(q.get("answer", "")), q.get("explanation", ""), datetime.utcnow().isoformat())
         )
         q["question_id"] = qid
         result.append(q)
@@ -402,17 +415,11 @@ EXPLAIN_PROMPT = """你是一位耐心的{grade}老师。学生这道题不会�
 def _call_explain_ai(req: ExplainReq):
     if not ZHIPU_API_KEY:
         raise HTTPException(500, "服务端未配置 ZHIPU_API_KEY")
-    prompt = EXPLAIN_PROMPT.format(
-        grade="中小学生",
-        knowledge_point=req.knowledge_point or "本题涉及知识点",
-        question_content=req.question_content,
-    )
+    prompt = EXPLAIN_PROMPT.format(grade="中小学生", knowledge_point=req.knowledge_point or "本题涉及知识点", question_content=req.question_content)
     try:
         resp = client.chat.completions.create(
-            model=ZHIPU_MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            response_format={"type": "json_object"},
-            temperature=0.5,
+            model=ZHIPU_MODEL, messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"}, temperature=0.5,
         )
         return json.loads(resp.choices[0].message.content)
     except Exception as e:
@@ -427,51 +434,37 @@ def explain(req: ExplainReq, user=Depends(get_current_user)):
 @app.post("/explain_ppt")
 def explain_ppt(req: ExplainReq, user=Depends(get_current_user)):
     plan = _call_explain_ai(req)
-
     prs = Presentation()
     prs.slide_width = Inches(13.33)
     prs.slide_height = Inches(7.5)
-
     cover = prs.slides.add_slide(prs.slide_layouts[0])
-    if cover.shapes.title is not None:
-        cover.shapes.title.text = plan.get("title", "题目讲解")
+    if cover.shapes.title is not None: cover.shapes.title.text = plan.get("title", "题目讲解")
     for ph in cover.placeholders:
         if ph.placeholder_format.idx == 1:
             ph.text = f"知识点：{req.knowledge_point}"
             break
-
     for s in plan.get("slides", []):
         slide = prs.slides.add_slide(prs.slide_layouts[1])
-        if slide.shapes.title is not None:
-            slide.shapes.title.text = s.get("heading", "")
+        if slide.shapes.title is not None: slide.shapes.title.text = s.get("heading", "")
         for ph in slide.placeholders:
             if ph.placeholder_format.idx == 1:
                 tf = ph.text_frame
                 tf.clear()
-                bullets = s.get("bullets", [])
-                for i, b in enumerate(bullets):
+                for i, b in enumerate(s.get("bullets", [])):
                     p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
                     p.text = str(b)
                     p.font.size = Pt(20)
                 break
-
     filename = f"explain_{uuid.uuid4().hex[:8]}.pptx"
     filepath = os.path.join(PPT_DIR, filename)
     prs.save(filepath)
-    return FileResponse(
-        filepath,
-        filename=filename,
-        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    )
+    return FileResponse(filepath, filename=filename, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation")
 
 # ============ 4. 提交答案 + 错题入库 ============
 @app.post("/submit_answer")
 def submit_answer(req: SubmitAnswerReq, user=Depends(get_current_user)):
     conn = get_db()
-    q = conn.execute(
-        "SELECT * FROM questions WHERE id=? AND user_id=?",
-        (req.question_id, user["user_id"]),
-    ).fetchone()
+    q = conn.execute("SELECT * FROM questions WHERE id=? AND user_id=?", (req.question_id, user["user_id"])).fetchone()
     if not q:
         conn.close()
         raise HTTPException(404, "题目不存在")
@@ -479,47 +472,31 @@ def submit_answer(req: SubmitAnswerReq, user=Depends(get_current_user)):
     q_json = json.loads(q["content"])
     correct_answer = str(q_json.get("answer", "")).strip()
     user_answer = req.user_answer.strip()
-
-    # 关键：按题型走宽松判题
     correct = is_answer_correct(user_answer, correct_answer, q_json.get("type", ""))
 
     if not correct:
         wid = str(uuid.uuid4())
         conn.execute(
             "INSERT INTO wrong_questions VALUES (?,?,?,?,?,?,?,?,?)",
-            (
-                wid, user["user_id"], req.question_id,
-                q["content"], correct_answer, user_answer,
-                q_json.get("knowledge_point", ""),
-                q_json.get("explanation", ""),
-                datetime.utcnow().isoformat(),
-            ),
+            (wid, user["user_id"], req.question_id, q["content"], correct_answer, user_answer,
+             q_json.get("knowledge_point", ""), q_json.get("explanation", ""), datetime.utcnow().isoformat())
         )
         if collection is not None:
-            doc = (
-                f"{q_json.get('content', '')} "
-                f"知识点:{q_json.get('knowledge_point', '')} "
-                f"解析:{q_json.get('explanation', '')}"
-            )
+            doc = f"{q_json.get('content', '')} 知识点:{q_json.get('knowledge_point', '')} 解析:{q_json.get('explanation', '')}"
             try:
                 collection.add(
-                    documents=[doc],
-                    ids=[wid],
-                    metadatas=[{
-                        "user_id": user["user_id"],
-                        "knowledge_point": q_json.get("knowledge_point", ""),
-                        "question_id": req.question_id,
-                    }],
+                    documents=[doc], ids=[wid],
+                    metadatas=[{"user_id": user["user_id"], "knowledge_point": q_json.get("knowledge_point", ""), "question_id": req.question_id}]
                 )
-            except Exception as e:
-                print(f"[警告] 向量入库失败: {e}")
+            except Exception as e: print(f"[警告] 向量入库失败: {e}")
     conn.commit()
     conn.close()
     return {
-        "correct": correct,
-        "correct_answer": correct_answer,
+        "correct": correct, "correct_answer": correct_answer,
         "explanation": q_json.get("explanation", ""),
         "knowledge_point": q_json.get("knowledge_point", ""),
+        "figure_svg": _clean_svg(q_json.get("figure_svg", "")),
+        "option_svgs": q_json.get("option_svgs", [])
     }
 
 # ============ 5. 举一反三巩固 ============
@@ -529,21 +506,17 @@ CONSOLIDATE_PROMPT = """你是一位{grade}{course}老师。学生以下知识�
 请针对这些薄弱知识点，生成{count}道"举一反三"变式题。
 要求：
 1. 保留原知识点的核心考查目标，但改变题目情境、数字或提问角度。
-2. 每道题必须包含：题干、答案、解析（适合{grade}的学生且能很容易看明白的解析过程）、知识点标签。
-3. 只输出 JSON 数组，不要任何额外文字。
-格式：[{{"content":"题干","answer":"答案","explanation":"解析","knowledge_point":"知识点"}}]"""
+2. 每道题必须包含：题干、答案、解析、知识点标签。
+3. 如果题目涉及图形，必须额外返回 figure_svg 字段（完整合法的 SVG 字符串）。
+4. 只输出 JSON 数组，不要任何额外文字。
+格式：[{{"content":"题干","answer":"答案","explanation":"解析","knowledge_point":"知识点","figure_svg":""}}]"""
 
 @app.post("/consolidate")
 def consolidate(req: ConsolidateReq, user=Depends(get_current_user)):
     if not ZHIPU_API_KEY:
         raise HTTPException(500, "服务端未配置 ZHIPU_API_KEY")
-
     conn = get_db()
-    wrong_rows = conn.execute(
-        "SELECT question_content, knowledge_point FROM wrong_questions "
-        "WHERE user_id=? ORDER BY created_at DESC LIMIT 30",
-        (user["user_id"],),
-    ).fetchall()
+    wrong_rows = conn.execute("SELECT question_content, knowledge_point FROM wrong_questions WHERE user_id=? ORDER BY created_at DESC LIMIT 30", (user["user_id"],)).fetchall()
     conn.close()
 
     if not wrong_rows:
@@ -556,32 +529,26 @@ def consolidate(req: ConsolidateReq, user=Depends(get_current_user)):
     if collection is not None:
         try:
             retrieved = collection.query(query_texts=[weak_text], n_results=min(5, len(wrong_rows)))
-            if retrieved.get("documents"):
-                retrieved_docs = retrieved["documents"][0]
-        except Exception as e:
-            print(f"[警告] 向量检索失败: {e}")
+            if retrieved.get("documents"): retrieved_docs = retrieved["documents"][0]
+        except Exception as e: print(f"[警告] 向量检索失败: {e}")
 
-    prompt = CONSOLIDATE_PROMPT.format(
-        grade="对应年级", course="对应课程",
-        weak_points=weak_text, count=req.limit,
-    )
-    if retrieved_docs:
-        prompt += "\n\n参考母题：\n" + "\n---\n".join(retrieved_docs)
-    else:
-        prompt += "\n\n参考母题：\n" + "\n---\n".join(r["question_content"] for r in wrong_rows[:5])
+    prompt = CONSOLIDATE_PROMPT.format(grade="对应年级", course="对应课程", weak_points=weak_text, count=req.limit)
+    if retrieved_docs: prompt += "\n\n参考母题：\n" + "\n---\n".join(retrieved_docs)
+    else: prompt += "\n\n参考母题：\n" + "\n---\n".join(r["question_content"] for r in wrong_rows[:5])
 
     try:
         resp = client.chat.completions.create(
-            model=ZHIPU_MODEL,
-            messages=[{"role": "user", "content": prompt}],
-            response_format={"type": "json_object"},
-            temperature=0.8,
+            model=ZHIPU_MODEL, messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"}, temperature=0.8,
         )
         raw = resp.choices[0].message.content
         data = json.loads(raw)
         qs = data.get("questions", data) if isinstance(data, dict) else data
     except Exception as e:
         raise HTTPException(500, f"巩固题生成失败: {e}")
+
+    if isinstance(qs, list):
+        qs = [_attach_figure(q) for q in qs if isinstance(q, dict)]
 
     return {"weak_points": weak_points, "questions": qs}
 
@@ -592,30 +559,19 @@ def index():
 
 @app.get("/health")
 def health():
-    return {
-        "status": "ok",
-        "zhipu_configured": bool(ZHIPU_API_KEY),
-        "chromadb_ready": collection is not None,
-    }
+    return {"status": "ok", "zhipu_configured": bool(ZHIPU_API_KEY), "chromadb_ready": collection is not None}
 
-# ============ 6. 获取冀教版教材单元列表 ============
 @app.get("/curriculum/units")
 def get_curriculum_units(grade: str, course: str):
-    try:
-        return {"units": get_units_for_grade_course(grade, course)}
-    except Exception as e:
-        raise HTTPException(500, f"获取单元列表失败: {e}")
+    try: return {"units": get_units_for_grade_course(grade, course)}
+    except Exception as e: raise HTTPException(500, f"获取单元列表失败: {e}")
 
 @app.get("/curriculum/grades")
 def get_curriculum_grades():
-    try:
-        return {"grades": get_all_grades()}
-    except Exception as e:
-        raise HTTPException(500, f"获取年级列表失败: {e}")
+    try: return {"grades": get_all_grades()}
+    except Exception as e: raise HTTPException(500, f"获取年级列表失败: {e}")
 
 @app.get("/curriculum/courses")
 def get_curriculum_courses(grade: str):
-    try:
-        return {"courses": get_courses_for_grade(grade)}
-    except Exception as e:
-        raise HTTPException(500, f"获取科目列表失败: {e}")
+    try: return {"courses": get_courses_for_grade(grade)}
+    except Exception as e: raise HTTPException(500, f"获取科目列表失败: {e}")

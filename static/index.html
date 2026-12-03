@@ -24,8 +24,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .btn-danger:disabled{opacity:.5}
 .btn-row{display:flex;gap:10px}
 .btn-row .btn{flex:1}
-.opt{width:100%;text-align:left;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;font-size:15px;cursor:pointer;margin-bottom:8px}
+
+/* 选项样式及选项内的图形容器 */
+.opt{width:100%;text-align:left;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;font-size:15px;cursor:pointer;margin-bottom:8px;display:flex;flex-direction:column;align-items:flex-start}
 .opt.sel{border-color:#6366f1;background:#eef2ff;color:#4338ca}
+.opt-figure{margin-top:10px;width:120px;height:80px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:4px;pointer-events:none}
+.opt-figure svg{max-width:100%;max-height:100%}
+.opt.sel .opt-figure{background:#e0e7ff;border-color:#a5b4fc}
+
 .tf{display:flex;gap:10px}
 .tf button{flex:1;padding:13px;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;background:#f1f5f9;color:#475569}
 .tf button.sel{background:#6366f1;color:#fff}
@@ -39,31 +45,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .muted{color:#64748b;font-size:13px}
 .center{text-align:center}
 
+/* 题干图形容器 */
+.figure-box{text-align:center;margin:12px 0;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px}
+.figure-box svg{max-width:100%;height:auto;display:block;margin:0 auto}
+
 .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .user-menu{position:relative}
 .user-menu::after{content:"";position:absolute;left:0;right:0;top:100%;height:6px}
-.user-chip{
-  display:flex;align-items:center;gap:8px;
-  padding:5px 10px 5px 5px;border-radius:99px;
-  background:#fff;border:1px solid #e2e8f0;cursor:pointer;
-  transition:background .15s,border-color .15s;
-}
+.user-chip{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:99px;background:#fff;border:1px solid #e2e8f0;cursor:pointer;transition:background .15s,border-color .15s}
 .user-chip:hover{background:#f8fafc;border-color:#cbd5e1}
-.avatar{
-  width:30px;height:30px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  font-size:18px;line-height:1;flex-shrink:0;
-  background:linear-gradient(135deg,#eef2ff,#e0e7ff);
-}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1;flex-shrink:0;background:linear-gradient(135deg,#eef2ff,#e0e7ff)}
 .nickname{font-size:13px;font-weight:600;color:#334155;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .caret{font-size:9px;color:#94a3b8;transition:transform .15s;margin-left:2px}
 .user-menu:hover .caret,.user-menu.open .caret{transform:rotate(180deg)}
-.user-dropdown{
-  display:none;position:absolute;right:0;top:calc(100% + 6px);
-  min-width:148px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;
-  box-shadow:0 10px 28px rgba(15,23,42,.14);padding:6px;z-index:50;
-  animation:dropdownIn .15s ease-out;
-}
+.user-dropdown{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:148px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 28px rgba(15,23,42,.14);padding:6px;z-index:50;animation:dropdownIn .15s ease-out}
 @keyframes dropdownIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .user-menu:hover .user-dropdown,.user-menu.open .user-dropdown{display:block}
 .user-dropdown button{display:block;width:100%;text-align:left;padding:9px 12px;border:none;background:none;border-radius:8px;font-size:13px;color:#475569;cursor:pointer;font-weight:500}
@@ -72,37 +67,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 
 .pwd-wrap{position:relative}
 .pwd-wrap .input{padding-right:44px}
-.eye-btn{
-  position:absolute;right:8px;top:50%;transform:translateY(-50%);
-  background:none;border:none;cursor:pointer;padding:8px;border-radius:8px;
-  color:#94a3b8;display:flex;align-items:center;justify-content:center;
-  transition:color .15s,background .15s;
-}
+.eye-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:8px;border-radius:8px;color:#94a3b8;display:flex;align-items:center;justify-content:center;transition:color .15s,background .15s}
 .eye-btn:hover{color:#6366f1;background:#f1f5f9}
 .eye-btn:focus{outline:none}
 .eye-btn svg{width:20px;height:20px;display:block}
 
-/* ===== 记住账号密码 ===== */
-.remember-row{
-  display:flex;align-items:center;gap:8px;
-  margin-bottom:16px;cursor:pointer;
-  font-size:13px;color:#64748b;user-select:none;
-  width:fit-content;
-}
-.remember-row input{
-  width:16px;height:16px;
-  accent-color:#6366f1;
-  cursor:pointer;
-  flex-shrink:0;
-}
+.remember-row{display:flex;align-items:center;gap:8px;margin-bottom:16px;cursor:pointer;font-size:13px;color:#64748b;user-select:none;width:fit-content}
+.remember-row input{width:16px;height:16px;accent-color:#6366f1;cursor:pointer;flex-shrink:0}
 .remember-row:hover{color:#475569}
 
-.toast{
-  position:fixed;top:24px;left:50%;transform:translateX(-50%);
-  background:#1e293b;color:#fff;padding:10px 18px;border-radius:99px;
-  font-size:13px;z-index:99;box-shadow:0 4px 12px rgba(0,0,0,.2);
-  max-width:90%;animation:toastIn .2s ease-out;
-}
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;z-index:99;box-shadow:0 4px 12px rgba(0,0,0,.2);max-width:90%;animation:toastIn .2s ease-out}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 
 .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
@@ -172,26 +146,12 @@ window.addEventListener('error', function(e){
   }
 });
 
-/* ===== 存储层 =====
-   token/user  → sessionStorage（关闭标签页即退出登录）
-   账号密码    → localStorage（勾选"记住账号密码"时才写入，关闭浏览器也保留）
-*/
-function safeGetItem(key){
-  try { return sessionStorage.getItem(key); } catch(_) { return null; }
-}
-function safeSetItem(key, val){
-  try { sessionStorage.setItem(key, val); } catch(_) {}
-}
-function safeRemoveItem(key){
-  try { sessionStorage.removeItem(key); } catch(_) {}
-}
-function safeParse(raw){
-  if (!raw) return null;
-  try { return JSON.parse(raw); } catch(_) { return null; }
-}
+function safeGetItem(key){ try { return sessionStorage.getItem(key); } catch(_) { return null; } }
+function safeSetItem(key, val){ try { sessionStorage.setItem(key, val); } catch(_) {} }
+function safeRemoveItem(key){ try { sessionStorage.removeItem(key); } catch(_) {} }
+function safeParse(raw){ if (!raw) return null; try { return JSON.parse(raw); } catch(_) { return null; } }
 
 const CRED_KEY = 'saved_creds';
-/* base64 + URI 编码：只是基本混淆，不是加密。能看到 localStorage 的人依然能还原密码。 */
 function saveCreds(phone, password){
   try{
     const raw = JSON.stringify({ phone: phone, password: password });
@@ -209,11 +169,8 @@ function loadCreds(){
     return null;
   }catch(_){ return null; }
 }
-function clearCreds(){
-  try{ localStorage.removeItem(CRED_KEY); }catch(_){}
-}
+function clearCreds(){ try{ localStorage.removeItem(CRED_KEY); }catch(_){} }
 
-/* 清理旧版遗留在 localStorage 的登录态（token/user），避免误判已登录 */
 try { localStorage.removeItem('token'); localStorage.removeItem('user'); } catch(_) {}
 
 const API = '';
@@ -255,6 +212,26 @@ if (S.token) S.view = 'setup';
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function toast(msg){ S.toast=msg; render(); setTimeout(function(){ S.toast=''; render(); }, 2200); }
+
+// 前端清洗 SVG 防止 XSS
+function sanitizeSvg(svg){
+  if (typeof svg !== 'string') return '';
+  const m = svg.match(/<svg[\s\S]*?<\/svg>/i);
+  if (!m) return '';
+  let s = m[0];
+  s = s.replace(/<script[\s\S]*?<\/script>/gi, '');
+  s = s.replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '');
+  s = s.replace(/\son\w+\s*=\s*"[^"]*"/gi, '');
+  s = s.replace(/\son\w+\s*=\s*'[^']*'/gi, '');
+  s = s.replace(/javascript:/gi, '');
+  return s;
+}
+
+function renderFigure(q){
+  const svg = sanitizeSvg(q && q.figure_svg);
+  if (!svg) return '';
+  return '<div class="figure-box">' + svg + '</div>';
+}
 
 async function api(path, opts){
   opts = opts || {};
@@ -335,12 +312,8 @@ function renderConfirm(){
         ${c.message?`<div class="modal-msg">${esc(c.message)}</div>`:''}
         ${c.input ? `
           <div class="pwd-wrap" style="margin-bottom:16px">
-            <input class="input" id="confirm-pwd"
-              type="${c.showPassword ? 'text' : (c.input.type||'password')}"
-              placeholder="${esc(c.input.placeholder||'')}"
-              value="${esc(c.inputValue||'')}"
-              oninput="App.setConfirmInput(this.value)">
-            <button class="eye-btn" type="button" onclick="App.toggleConfirmPassword()" aria-label="切换密码可见性">
+            <input class="input" id="confirm-pwd" type="${c.showPassword ? 'text' : (c.input.type||'password')}" placeholder="${esc(c.input.placeholder||'')}" value="${esc(c.inputValue||'')}" oninput="App.setConfirmInput(this.value)">
+            <button class="eye-btn" type="button" onclick="App.toggleConfirmPassword()">
               ${c.showPassword ? ICON_EYE_OFF : ICON_EYE}
             </button>
           </div>
@@ -363,22 +336,13 @@ function renderLogin(){
         <div class="title" style="margin-top:8px">${S.isRegister?'注册新账号':'欢迎回来'}</div>
       </div>
       <label class="label">手机号</label>
-      <input class="input" type="tel" maxlength="11" placeholder="11位手机号"
-        value="${esc(S.form.phone)}" oninput="App.setForm('phone',this.value)" style="margin-bottom:12px">
+      <input class="input" type="tel" maxlength="11" placeholder="11位手机号" value="${esc(S.form.phone)}" oninput="App.setForm('phone',this.value)" style="margin-bottom:12px">
       <label class="label">密码</label>
       <div class="pwd-wrap" style="margin-bottom:12px">
-        <input class="input" id="login-pwd"
-          type="${S.showPassword?'text':'password'}" placeholder="至少6位"
-          value="${esc(S.form.password)}" oninput="App.setForm('password',this.value)">
-        <button class="eye-btn" type="button" onclick="App.togglePassword()" aria-label="切换密码可见性">
-          ${S.showPassword ? ICON_EYE_OFF : ICON_EYE}
-        </button>
+        <input class="input" id="login-pwd" type="${S.showPassword?'text':'password'}" placeholder="至少6位" value="${esc(S.form.password)}" oninput="App.setForm('password',this.value)">
+        <button class="eye-btn" type="button" onclick="App.togglePassword()">${S.showPassword ? ICON_EYE_OFF : ICON_EYE}</button>
       </div>
-      ${S.isRegister ? '' : `
-        <label class="remember-row">
-          <input type="checkbox" ${S.rememberPassword?'checked':''} onchange="App.toggleRemember(this.checked)">
-          <span>记住账号密码</span>
-        </label>`}
+      ${S.isRegister ? '' : `<label class="remember-row"><input type="checkbox" ${S.rememberPassword?'checked':''} onchange="App.toggleRemember(this.checked)"><span>记住账号密码</span></label>`}
       <button class="btn btn-primary" onclick="App.${S.isRegister?'doRegister':'doLogin'}()" ${S.loading?'disabled':''}>
         ${S.loading?'<span class="spin"></span>处理中…':(S.isRegister?'注册':'登录')}
       </button>
@@ -392,8 +356,7 @@ function renderSetup(){
   const unitOptions = S.unitLoading
     ? '<option value="">加载中…</option>'
     : (S.units.length
-        ? '<option value="">请选择单元</option>' +
-          S.units.map(function(u){ return '<option ' + (u===S.setup.unit?'selected':'') + '>' + esc(u) + '</option>'; }).join('')
+        ? '<option value="">请选择单元</option>' + S.units.map(function(u){ return '<option ' + (u===S.setup.unit?'selected':'') + '>' + esc(u) + '</option>'; }).join('')
         : '<option value="">暂无单元</option>');
 
   const busy = S.loading || S.consolidateLoading;
@@ -425,9 +388,7 @@ function renderSetup(){
       ${S.loading?'<span class="spin"></span>AI 正在出题…':'开始练习'}
     </button>
     <button class="btn btn-ghost" onclick="App.loadConsolidate()" ${busy?'disabled':''}>
-      ${S.consolidateLoading
-        ? '<span class="spin spin-dark"></span>AI 正在生成巩固题…'
-        : '🎯 针对性巩固（根据历史错题）'}
+      ${S.consolidateLoading ? '<span class="spin spin-dark"></span>AI 正在生成巩固题…' : '🎯 针对性巩固（根据历史错题）'}
     </button>`;
 }
 
@@ -437,19 +398,25 @@ function renderQuiz(){
   const ans = S.answers[S.currentIndex] || '';
   const typeLabel = {single_choice:'单选题',fill_blank:'填空题',true_false:'判断题'}[q.type] || '题目';
   let area = '';
+
   if (q.type==='single_choice'){
     area = (q.options||[]).map(function(opt,i){
       const L = String.fromCharCode(65+i);
-      return '<button class="opt ' + (ans===L?'sel':'') + '" onclick="App.pick(\'' + L + '\')">' + L + '. ' + esc(opt) + '</button>';
+      // 检查是否有对应的选项图
+      const optSvg = q.option_svgs && q.option_svgs[i] ? sanitizeSvg(q.option_svgs[i]) : '';
+      const svgHtml = optSvg ? '<div class="opt-figure">' + optSvg + '</div>' : '';
+
+      return '<button class="opt ' + (ans===L?'sel':'') + '" onclick="App.pick(\'' + L + '\')">'
+           + '<span>' + L + '. ' + esc(opt) + '</span>'
+           + svgHtml
+           + '</button>';
     }).join('');
   } else if (q.type==='true_false'){
-    area = '<div class="tf">'
-      + '<button class="' + (ans==='对'?'sel':'') + '" onclick="App.pick(\'对\')">✓ 对</button>'
-      + '<button class="' + (ans==='错'?'sel':'') + '" onclick="App.pick(\'错\')">✗ 错</button>'
-      + '</div>';
+    area = '<div class="tf"><button class="' + (ans==='对'?'sel':'') + '" onclick="App.pick(\'对\')">✓ 对</button><button class="' + (ans==='错'?'sel':'') + '" onclick="App.pick(\'错\')">✗ 错</button></div>';
   } else {
     area = '<input class="input" placeholder="输入答案" value="' + esc(ans) + '" oninput="App.setAnswer(this.value)">';
   }
+
   const last = S.currentIndex === S.questions.length-1;
   return `
     <div class="card">
@@ -458,6 +425,7 @@ function renderQuiz(){
     </div>
     <div class="card">
       <p style="margin-bottom:16px;line-height:1.7">${esc(q.content)}</p>
+      ${renderFigure(q)}
       ${area}
       ${renderHelpArea()}
     </div>
@@ -477,13 +445,8 @@ function renderHelpArea(){
   if(S.explainLoading){
     return `
       <div class="explain-box">
-        <div class="explain-head">
-          <span class="explain-title">💡 AI 正在拆解思路…</span>
-          <button class="explain-close" onclick="App.closeExplain()">收起</button>
-        </div>
-        <div class="skeleton-line"></div>
-        <div class="skeleton-line short"></div>
-        <div class="skeleton-line"></div>
+        <div class="explain-head"><span class="explain-title">💡 AI 正在拆解思路…</span><button class="explain-close" onclick="App.closeExplain()">收起</button></div>
+        <div class="skeleton-line"></div><div class="skeleton-line short"></div><div class="skeleton-line"></div>
       </div>`;
   }
   const e = S.explain;
@@ -495,10 +458,7 @@ function renderHelpArea(){
   const allShown = !hasMore;
   return `
     <div class="explain-box">
-      <div class="explain-head">
-        <span class="explain-title">💡 ${esc(e.title||'思路引导')}</span>
-        <button class="explain-close" onclick="App.closeExplain()">收起</button>
-      </div>
+      <div class="explain-head"><span class="explain-title">💡 ${esc(e.title||'思路引导')}</span><button class="explain-close" onclick="App.closeExplain()">收起</button></div>
       ${e.knowledge_point ? '<span class="kp-tag">📌 ' + esc(e.knowledge_point) + '</span>' : ''}
       ${e.hint ? '<div class="hint-box">🌟 ' + esc(e.hint) + '</div>' : ''}
       ${visible.map(function(s,i){
@@ -508,17 +468,10 @@ function renderHelpArea(){
           + '<ul class="step-list">' + (s.bullets||[]).map(function(b){ return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>'
           + '</div>';
       }).join('')}
-      ${hasMore ? `
-        <div class="explain-actions">
-          <button class="btn btn-primary" onclick="App.nextStep()">继续看下一步 ›</button>
-          <button class="expand-all" onclick="App.expandAll()">展开全部</button>
-        </div>` : ''}
+      ${hasMore ? `<div class="explain-actions"><button class="btn btn-primary" onclick="App.nextStep()">继续看下一步 ›</button><button class="expand-all" onclick="App.expandAll()">展开全部</button></div>` : ''}
       ${allShown && e.summary ? '<div class="summary-box">✅ ' + esc(e.summary) + '</div>' : ''}
       ${allShown ? '<div class="explain-done">🎉 思路看完了，回到题目自己试一试吧</div>' : ''}
-      <div class="explain-foot">
-        <span>${S.explainStep+1} / ${total || 1}</span>
-        <button class="link-btn" onclick="App.downloadPpt()">📥 下载完整 PPT</button>
-      </div>
+      <div class="explain-foot"><span>${S.explainStep+1} / ${total || 1}</span><button class="link-btn" onclick="App.downloadPpt()">📥 下载完整 PPT</button></div>
     </div>`;
 }
 
@@ -534,6 +487,11 @@ function renderResult(){
       return '<div class="result-item ' + (d.correct?'ok':'bad') + '">'
         + '<div class="row"><span style="color:' + (d.correct?'#10b981':'#f43f5e') + ';font-weight:600">' + (d.correct?'✓ 正确':'✗ 错误') + '</span><span>' + esc(d.knowledge_point||'') + '</span></div>'
         + '<p style="margin:6px 0;font-size:14px">' + esc(d.content) + '</p>'
+        + renderFigure(d)
+        // 如果结果中有选项图，在结果页以横向网格展示
+        + (d.option_svgs && d.option_svgs.some(s=>s) ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">'
+            + d.option_svgs.map((s, idx) => s ? '<div style="border:1px solid #e2e8f0;border-radius:8px;padding:4px;width:80px;height:60px;display:flex;align-items:center;justify-content:center;background:#f8fafc;">'+sanitizeSvg(s)+'</div>' : '').join('')
+            + '</div>' : '')
         + '<p class="muted">你的答案：<span style="color:' + (d.correct?'#10b981':'#f43f5e') + '">' + esc(d.user_answer||'（未作答）') + '</span></p>'
         + '<p class="muted">正确答案：<span style="color:#10b981">' + esc(d.correct_answer) + '</span></p>'
         + '<details><summary>查看解析</summary><p class="muted" style="margin-top:6px;line-height:1.6">' + esc(d.explanation||'') + '</p></details>'
@@ -552,6 +510,17 @@ function renderConsolidate(){
     ${(c.questions||[]).map(function(q){
       return '<div class="card">'
         + '<p style="line-height:1.7;margin-bottom:6px">' + esc(q.content) + '</p>'
+        + renderFigure(q)
+        // 巩固题如果是选择题，同样支持渲染选项图
+        + (q.options && q.options.length ? '<div style="margin-top:10px;">'
+            + q.options.map((opt, i) => {
+                const L = String.fromCharCode(65+i);
+                const optSvg = q.option_svgs && q.option_svgs[i] ? sanitizeSvg(q.option_svgs[i]) : '';
+                return '<div style="margin-bottom:8px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;">'
+                  + '<span>' + L + '. ' + esc(opt) + '</span>'
+                  + (optSvg ? '<div class="opt-figure" style="margin-top:6px;height:60px;width:100px;">'+optSvg+'</div>' : '')
+                  + '</div>';
+            }).join('') + '</div>' : '')
         + '<details><summary>查看答案与解析</summary>'
         + '<p class="muted" style="margin-top:6px">答案：' + esc(q.answer) + '</p>'
         + '<p class="muted" style="margin-top:4px;line-height:1.6">' + esc(q.explanation||'') + '</p>'
@@ -562,64 +531,24 @@ function renderConsolidate(){
 
 const App = {
   setForm: function(k,v){ S.form[k]=v; },
-  setSetup: function(k,v){
-    S.setup[k]=v;
-    if(k==='grade' || k==='course'){ S.setup.unit=''; }
-    render();
-  },
-  toggleUserMenu: function(e){
-    if(e) e.stopPropagation();
-    const menu = document.getElementById('user-menu');
-    if(menu) menu.classList.toggle('open');
-  },
-  closeUserMenu: function(){
-    const menu = document.getElementById('user-menu');
-    if(menu) menu.classList.remove('open');
-  },
+  setSetup: function(k,v){ S.setup[k]=v; if(k==='grade' || k==='course'){ S.setup.unit=''; } render(); },
+  toggleUserMenu: function(e){ if(e) e.stopPropagation(); const menu = document.getElementById('user-menu'); if(menu) menu.classList.toggle('open'); },
+  closeUserMenu: function(){ const menu = document.getElementById('user-menu'); if(menu) menu.classList.remove('open'); },
   togglePassword: function(){
-    S.showPassword = !S.showPassword;
-    render();
-    setTimeout(function(){
-      const el = document.getElementById('login-pwd');
-      if(el){
-        el.focus();
-        const len = el.value.length;
-        try{ el.setSelectionRange(len, len); }catch(_){}
-      }
-    }, 0);
+    S.showPassword = !S.showPassword; render();
+    setTimeout(function(){ const el = document.getElementById('login-pwd'); if(el){ el.focus(); const len = el.value.length; try{ el.setSelectionRange(len, len); }catch(_){} } }, 0);
   },
   toggleConfirmPassword: function(){
-    if(!S.confirm) return;
-    S.confirm.showPassword = !S.confirm.showPassword;
-    render();
-    setTimeout(function(){
-      const el = document.getElementById('confirm-pwd');
-      if(el){
-        el.focus();
-        const len = el.value.length;
-        try{ el.setSelectionRange(len, len); }catch(_){}
-      }
-    }, 0);
+    if(!S.confirm) return; S.confirm.showPassword = !S.confirm.showPassword; render();
+    setTimeout(function(){ const el = document.getElementById('confirm-pwd'); if(el){ el.focus(); const len = el.value.length; try{ el.setSelectionRange(len, len); }catch(_){} } }, 0);
   },
   toggleRemember: function(checked){
     S.rememberPassword = checked;
-    if(checked){
-      // 勾选时若已有账号密码，立即保存；否则等登录成功后再保存
-      if(S.form.phone && S.form.password){
-        saveCreds(S.form.phone, S.form.password);
-      }
-    } else {
-      clearCreds();
-    }
+    if(checked){ if(S.form.phone && S.form.password){ saveCreds(S.form.phone, S.form.password); } } else { clearCreds(); }
     render();
   },
   setUserFromResponse: function(data){
-    S.user = {
-      user_id: data.user_id,
-      phone: data.phone,
-      nickname: data.nickname,
-      avatar: data.avatar
-    };
+    S.user = { user_id: data.user_id, phone: data.phone, nickname: data.nickname, avatar: data.avatar };
     safeSetItem('user', JSON.stringify(S.user));
   },
   async initUser(){
@@ -630,21 +559,11 @@ const App = {
       safeSetItem('user', JSON.stringify(S.user));
       render();
     }catch(e){
-      console.warn('/me 失败，回到登录页:', e && e.message);
-      S.token=''; safeRemoveItem('token'); safeRemoveItem('user');
-      S.user = null; S.view='login';
-      render();
-      return;
+      S.token=''; safeRemoveItem('token'); safeRemoveItem('user'); S.user = null; S.view='login'; render(); return;
     }
     try{ await App.initSetup(); }catch(e){ console.error('initSetup 失败:', e); }
   },
-  async initSetup(){
-    try{
-      await App.loadCourses(S.setup.grade);
-    }catch(e){
-      console.error('initSetup 失败:', e);
-    }
-  },
+  async initSetup(){ try{ await App.loadCourses(S.setup.grade); }catch(e){ console.error('initSetup 失败:', e); } },
   async loadCourses(grade){
     try{
       const res = await api('/curriculum/courses?grade='+encodeURIComponent(grade),{method:'GET'});
@@ -663,8 +582,7 @@ const App = {
       S.units = Array.isArray(data.units) ? data.units : [];
     }catch(e){ console.error('加载单元失败:', e); S.units = []; }
     if(!S.units.includes(S.setup.unit)) S.setup.unit = '';
-    S.unitLoading = false;
-    render();
+    S.unitLoading = false; render();
   },
   toggleMode: function(){ S.isRegister=!S.isRegister; S.showPassword=false; render(); },
   async doRegister(){
@@ -672,19 +590,11 @@ const App = {
     if(S.form.password.length<6) return toast('密码至少6位');
     S.loading=true; render();
     try{
-      const res = await api('/register',{method:'POST',body:JSON.stringify({
-        phone: S.form.phone,
-        password: S.form.password
-      })});
+      const res = await api('/register',{method:'POST',body:JSON.stringify({ phone: S.form.phone, password: S.form.password })});
       const data = await res.json();
       S.token=data.token; safeSetItem('token',data.token);
       App.setUserFromResponse(data);
-      // 注册成功后若勾选了记住密码，一并保存
-      if(S.rememberPassword){
-        saveCreds(S.form.phone, S.form.password);
-      } else {
-        clearCreds();
-      }
+      if(S.rememberPassword){ saveCreds(S.form.phone, S.form.password); } else { clearCreds(); }
       S.view='setup';
     }catch(e){ toast(e.message); }
     finally{ S.loading=false; render(); }
@@ -697,26 +607,16 @@ const App = {
       const data = await res.json();
       S.token=data.token; safeSetItem('token',data.token);
       App.setUserFromResponse(data);
-      // 登录成功后按勾选状态决定是否持久化账号密码
-      if(S.rememberPassword){
-        saveCreds(S.form.phone, S.form.password);
-      } else {
-        clearCreds();
-      }
+      if(S.rememberPassword){ saveCreds(S.form.phone, S.form.password); } else { clearCreds(); }
       S.view='setup';
     }catch(e){ toast(e.message); }
     finally{ S.loading=false; render(); }
     if(S.view==='setup') App.initSetup();
   },
   logout: function(){
-    // 只清登录态，不清账号密码——form 保持原样，下次登录直接可见
-    S.token=''; safeRemoveItem('token'); safeRemoveItem('user');
-    S.user=null;
-    S.view='login';
-    S.units=[]; S.unitLoading=false; S.setup.unit='';
-    S.consolidateLoading=false; S.consolidate=null; S.confirm=null; S.showPassword=false;
-    App.resetExplain();
-    render();
+    S.token=''; safeRemoveItem('token'); safeRemoveItem('user'); S.user=null; S.view='login';
+    S.units=[]; S.unitLoading=false; S.setup.unit=''; S.consolidateLoading=false; S.consolidate=null; S.confirm=null; S.showPassword=false;
+    App.resetExplain(); render();
   },
   async startQuiz(){
     if(S.loading || S.consolidateLoading) return;
@@ -725,8 +625,7 @@ const App = {
       const res = await api('/generate_quiz',{method:'POST',body:JSON.stringify(S.setup)});
       const data = await res.json();
       S.questions=data.questions; S.answers=new Array(data.questions.length).fill('');
-      S.currentIndex=0; S.view='quiz';
-      App.resetExplain();
+      S.currentIndex=0; S.view='quiz'; App.resetExplain();
     }catch(e){ toast(e.message); }
     finally{ S.loading=false; render(); }
   },
@@ -734,56 +633,30 @@ const App = {
   setAnswer: function(v){ S.answers[S.currentIndex]=v; },
   prev: function(){ S.currentIndex--; App.resetExplain(); render(); },
   next: function(){ S.currentIndex++; App.resetExplain(); render(); },
-
-  resetExplain: function(){
-    S.explain = null;
-    S.explainOpen = false;
-    S.explainLoading = false;
-    S.explainStep = 0;
-  },
+  resetExplain: function(){ S.explain = null; S.explainOpen = false; S.explainLoading = false; S.explainStep = 0; },
   async openExplain(){
-    const q = S.questions[S.currentIndex];
-    if(!q) return;
-    S.explainOpen = true;
-    if(S.explain){ render(); return; }
-    S.explainLoading = true;
-    S.explainStep = 0;
-    render();
+    const q = S.questions[S.currentIndex]; if(!q) return;
+    S.explainOpen = true; if(S.explain){ render(); return; }
+    S.explainLoading = true; S.explainStep = 0; render();
     try{
-      const res = await api('/explain',{method:'POST',body:JSON.stringify({
-        question_content:q.content, knowledge_point:q.knowledge_point||''
-      })});
+      const res = await api('/explain',{method:'POST',body:JSON.stringify({ question_content:q.content, knowledge_point:q.knowledge_point||'' })});
       S.explain = await res.json();
-    }catch(e){
-      S.explainOpen = false;
-      toast(e.message);
-    }finally{
-      S.explainLoading = false;
-      render();
-    }
+    }catch(e){ S.explainOpen = false; toast(e.message); }
+    finally{ S.explainLoading = false; render(); }
   },
   closeExplain: function(){ S.explainOpen = false; render(); },
   nextStep: function(){
     const steps = (S.explain && S.explain.steps) || [];
     if(S.explainStep < steps.length - 1){
-      S.explainStep++;
-      render();
-      setTimeout(function(){
-        const els = document.querySelectorAll('.explain-step');
-        if(els.length) els[els.length-1].scrollIntoView({behavior:'smooth', block:'nearest'});
-      }, 60);
+      S.explainStep++; render();
+      setTimeout(function(){ const els = document.querySelectorAll('.explain-step'); if(els.length) els[els.length-1].scrollIntoView({behavior:'smooth', block:'nearest'}); }, 60);
     }
   },
-  expandAll: function(){
-    const steps = (S.explain && S.explain.steps) || [];
-    if(steps.length){ S.explainStep = steps.length - 1; render(); }
-  },
+  expandAll: function(){ const steps = (S.explain && S.explain.steps) || []; if(steps.length){ S.explainStep = steps.length - 1; render(); } },
   async downloadPpt(){
     const q = S.questions[S.currentIndex];
     try{
-      const res = await api('/explain_ppt',{method:'POST',body:JSON.stringify({
-        question_content:q.content, knowledge_point:q.knowledge_point||''
-      })});
+      const res = await api('/explain_ppt',{method:'POST',body:JSON.stringify({ question_content:q.content, knowledge_point:q.knowledge_point||'' })});
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href=url; a.download='讲解.pptx'; a.click();
@@ -797,13 +670,15 @@ const App = {
     try{
       for(let i=0;i<S.questions.length;i++){
         const q=S.questions[i];
-        const res = await api('/submit_answer',{method:'POST',body:JSON.stringify({
-          question_id:q.question_id, user_answer:S.answers[i]||''
-        })});
+        const res = await api('/submit_answer',{method:'POST',body:JSON.stringify({ question_id:q.question_id, user_answer:S.answers[i]||'' })});
         const data = await res.json();
         if(data.correct) correctCount++;
-        details.push({content:q.content,correct:data.correct,user_answer:S.answers[i]||'',
-          correct_answer:q.answer,explanation:q.explanation,knowledge_point:q.knowledge_point});
+        details.push({
+          content:q.content, correct:data.correct, user_answer:S.answers[i]||'',
+          correct_answer:q.answer, explanation:q.explanation, knowledge_point:q.knowledge_point,
+          figure_svg:q.figure_svg || data.figure_svg || '',
+          option_svgs:q.option_svgs || []
+        });
       }
       S.result={total:S.questions.length,correctCount,details}; S.view='result';
     }catch(e){ toast(e.message); }
@@ -815,110 +690,58 @@ const App = {
     try{
       const res = await api('/consolidate',{method:'POST',body:JSON.stringify({limit:5})});
       const data = await res.json();
-      if(!data.questions || !data.questions.length){
-        toast('暂无错题，先做几道题吧');
-        return;
-      }
+      if(!data.questions || !data.questions.length){ toast('暂无错题，先做几道题吧'); return; }
       S.consolidate=data; S.view='consolidate';
     }catch(e){ toast(e.message); }
     finally{ S.consolidateLoading=false; render(); }
   },
   quitQuiz: function(){
-    S.confirm = {
-      title: '退出本次练习？',
-      message: '未提交的答案将丢失，且无法恢复。',
-      okText: '退出练习',
-      cancelText: '继续答题',
-      danger: true,
-      action: 'quitQuiz'
-    };
+    S.confirm = { title: '退出本次练习？', message: '未提交的答案将丢失，且无法恢复。', okText: '退出练习', cancelText: '继续答题', danger: true, action: 'quitQuiz' };
     render();
   },
   confirmDeleteAccount: function(){
     App.closeUserMenu();
     S.confirm = {
-      title: '注销账号？',
-      message: '此操作将永久删除账号及全部题目、错题记录，且无法恢复。请输入登录密码确认。',
-      okText: '确认注销',
-      cancelText: '再想想',
-      danger: true,
-      action: 'deleteAccount',
-      input: { type: 'password', placeholder: '请输入登录密码' },
-      inputValue: '',
-      showPassword: false,
-      busy: false
+      title: '注销账号？', message: '此操作将永久删除账号及全部题目、错题记录，且无法恢复。请输入登录密码确认。',
+      okText: '确认注销', cancelText: '再想想', danger: true, action: 'deleteAccount',
+      input: { type: 'password', placeholder: '请输入登录密码' }, inputValue: '', showPassword: false, busy: false
     };
     render();
   },
-  setConfirmInput: function(v){
-    if(S.confirm) S.confirm.inputValue = v;
-  },
-  modalCancel: function(){
-    if(S.confirm && S.confirm.busy) return;
-    S.confirm = null;
-    render();
-  },
+  setConfirmInput: function(v){ if(S.confirm) S.confirm.inputValue = v; },
+  modalCancel: function(){ if(S.confirm && S.confirm.busy) return; S.confirm = null; render(); },
   async modalOk(){
-    const c = S.confirm;
-    if(!c || c.busy) return;
+    const c = S.confirm; if(!c || c.busy) return;
     const action = c.action;
-
-    if(action === 'quitQuiz'){
-      S.confirm = null;
-      App.reset();
-      return;
-    }
-
+    if(action === 'quitQuiz'){ S.confirm = null; App.reset(); return; }
     if(action === 'deleteAccount'){
       const pw = (c.inputValue || '').trim();
       if(!pw) return toast('请输入登录密码');
-      c.busy = true;
-      render();
+      c.busy = true; render();
       try{
         await api('/account/delete', { method:'POST', body: JSON.stringify({ password: pw }) });
-        S.confirm = null;
-        S.token=''; safeRemoveItem('token'); safeRemoveItem('user');
-        // 账号已删除，本地保留的密码也没意义了，一并清掉
-        clearCreds();
-        S.rememberPassword = false;
-        S.user=null;
-        S.view='login';
+        S.confirm = null; S.token=''; safeRemoveItem('token'); safeRemoveItem('user');
+        clearCreds(); S.rememberPassword = false; S.user=null; S.view='login';
         S.form={phone:'',password:''}; S.units=[]; S.unitLoading=false; S.setup.unit='';
         S.consolidateLoading=false; S.consolidate=null; S.showPassword=false;
-        App.resetExplain();
-        render();
-        toast('账号已注销，期待再见');
-      }catch(e){
-        c.busy = false;
-        render();
-        toast(e.message);
-      }
+        App.resetExplain(); render(); toast('账号已注销，期待再见');
+      }catch(e){ c.busy = false; render(); toast(e.message); }
       return;
     }
-
-    S.confirm = null;
-    render();
+    S.confirm = null; render();
   },
-  reset: function(){
-    S.questions=[]; S.answers=[]; S.currentIndex=0; S.result=null;
-    App.resetExplain();
-    S.view='setup'; render();
-  },
+  reset: function(){ S.questions=[]; S.answers=[]; S.currentIndex=0; S.result=null; App.resetExplain(); S.view='setup'; render(); },
   backSetup: function(){ S.view='setup'; render(); }
 };
 window.App = App;
 
 document.addEventListener('click', function(e){
   const menu = document.getElementById('user-menu');
-  if(menu && !menu.contains(e.target)){
-    menu.classList.remove('open');
-  }
+  if(menu && !menu.contains(e.target)){ menu.classList.remove('open'); }
 });
 
 render();
-if (S.token) {
-  App.initUser();
-}
+if (S.token) { App.initUser(); }
 </script>
 </body>
 </html>
