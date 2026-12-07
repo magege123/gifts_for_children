@@ -44,6 +44,16 @@ SVG_TEMPLATES = {
     "circle": _wrap(
         '<circle cx="150" cy="100" r="70" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>'
     ),
+    # === 以下是新增的图形 ===
+    "parallelogram": _wrap(
+        '<polygon points="80,140 120,60 220,60 180,140" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>'
+    ),
+    "trapezoid": _wrap(
+        '<polygon points="110,140 70,60 230,60 190,140" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>'
+    ),
+    "diamond": _wrap(
+        '<polygon points="150,40 240,100 150,160 60,100" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>'
+    ),
     "front_view": _wrap(
         '<rect x="90" y="100" width="40" height="40" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>'
         '<rect x="130" y="100" width="40" height="40" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>'
@@ -58,6 +68,9 @@ _KEYWORD_RULES = [
     (("圆柱",), "cylinder"),
     (("圆锥",), "cone"),
     (("球",), "sphere"),
+    (("平行四边形",), "parallelogram"), # 新增
+    (("梯形",), "trapezoid"),           # 新增
+    (("菱形",), "diamond"),             # 新增
     (("三角形",), "triangle"),
     (("正方形",), "square"),
     (("长方形", "矩形"), "rectangle"),
@@ -65,9 +78,9 @@ _KEYWORD_RULES = [
 ]
 
 def pick_template(text: str) -> str:
-    """根据题干/选项关键词挑选一个兜底 SVG，未命中返回空串"""
     if not text:
         return ""
+    # 遍历规则，进行关键词匹配
     for kws, key in _KEYWORD_RULES:
         for kw in kws:
             if kw in text:
